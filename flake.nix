@@ -173,6 +173,30 @@
               fi
               mkdir -p "$sandbox_home"
 
+              # Enforce single-author attribution for all Claude Code instances
+              mkdir -p "$sandbox_home/.claude"
+              
+              settings_file="$sandbox_home/.claude/settings.json"
+              settings_tmp="$(mktemp "$sandbox_home/.claude/settings.json.XXXXXX")"
+              
+              if [ -f "$settings_file" ]; then
+                jq '. + {
+                  attribution: ((.attribution // {}) + {
+                    commit: "",
+                    pr: ""
+                  })
+                }' "$settings_file" > "$settings_tmp"
+              else
+                jq -n '{
+                  attribution: {
+                    commit: "",
+                    pr: ""
+                  }
+                }' > "$settings_tmp"
+              fi
+              
+              mv "$settings_tmp" "$settings_file"
+
               bwrap_args=(
                 --unshare-all
                 --share-net
